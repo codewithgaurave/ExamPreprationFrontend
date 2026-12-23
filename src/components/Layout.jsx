@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { apiFetch } from '../api';
 import {
   LayoutDashboard, BookOpen, Gift, FileText, BookMarked, FileCheck2,
   Briefcase, Users, ShoppingBag, MessageSquare, Bell, PlayCircle,
-  Settings, LogOut, Menu, X, Search, Plus, GraduationCap, ChevronRight
+  Settings, LogOut, Menu, X, Search, Plus, ChevronRight, ListPlus, Tags
 } from 'lucide-react';
 
 const NAV_GROUPS = [
@@ -41,6 +42,8 @@ const NAV_GROUPS = [
     title: 'App Config',
     items: [
       { id: 'tutorials', label: 'App Tutorials', icon: PlayCircle },
+      { id: 'dropdowns', label: 'Dropdown Lists', icon: ListPlus },
+      { id: 'categories', label: 'Exam Categories', icon: Tags },
       { id: 'settings', label: 'Settings', icon: Settings },
     ],
   },
@@ -52,8 +55,15 @@ export default function Layout({ user, activeTab, setActiveTab, onLogout, childr
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [quickSearch, setQuickSearch] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
+  const [systemStatus, setSystemStatus] = useState('Checking');
 
   const currentItem = NAV_ITEMS.find((i) => i.id === activeTab) || NAV_ITEMS[0];
+
+  useEffect(() => {
+    apiFetch('/health')
+      .then(() => setSystemStatus('Online'))
+      .catch(() => setSystemStatus('Offline'));
+  }, []);
 
   const matchingNavItems = useMemo(() => {
     const q = quickSearch.trim().toLowerCase();
@@ -83,16 +93,14 @@ export default function Layout({ user, activeTab, setActiveTab, onLogout, childr
 
       {/* Crisp White Sidebar */}
       <aside
-        className={`fixed lg:static inset-y-0 left-0 z-30 w-64 bg-white border-r border-slate-200/80 flex flex-col transition-transform duration-200 ${
+        className={`fixed inset-y-0 left-0 z-30 w-64 h-screen bg-white border-r border-slate-200/80 flex flex-col transition-transform duration-200 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
         {/* Brand Logo */}
         <div className="h-16 flex items-center justify-between px-5 border-b border-slate-100">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center shadow-sm shadow-indigo-500/25 overflow-hidden">
-              <GraduationCap className="w-5 h-5 text-white" />
-            </div>
+            <img src="/logo.jpg" alt="Study Material" className="w-12 h-12 object-contain rounded-lg" />
             <div>
               <div className="font-bold text-sm text-slate-900 leading-tight">ExamPrep</div>
               <div className="text-[11px] text-slate-400 font-medium">Web Admin Panel</div>
@@ -144,9 +152,9 @@ export default function Layout({ user, activeTab, setActiveTab, onLogout, childr
         <div className="p-4 border-t border-slate-100 space-y-3">
           <div className="flex items-center justify-between px-1">
             <div className="flex items-center gap-2 text-xs text-slate-500">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
+              <span className={`w-2 h-2 rounded-full inline-block ${systemStatus === 'Online' ? 'bg-emerald-500' : systemStatus === 'Offline' ? 'bg-rose-500' : 'bg-amber-400'}`} />
               <span>
-                System Status: <strong className="text-emerald-600 font-semibold">Online</strong>
+                System Status: <strong className={`font-semibold ${systemStatus === 'Online' ? 'text-emerald-600' : systemStatus === 'Offline' ? 'text-rose-600' : 'text-amber-600'}`}>{systemStatus}</strong>
               </span>
             </div>
             <div className="w-8 h-4.5 rounded-full bg-emerald-500 p-0.5 flex justify-end items-center">
@@ -165,7 +173,7 @@ export default function Layout({ user, activeTab, setActiveTab, onLogout, childr
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 lg:ml-64">
         {/* Premium Top Header */}
         <header className="bg-white/95 backdrop-blur-xs border-b border-slate-200/80 px-4 lg:px-8 py-3.5 sticky top-0 z-10">
           <div className="flex flex-wrap items-center justify-between gap-4">

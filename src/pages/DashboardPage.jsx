@@ -5,20 +5,6 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '../api';
 
-function Sparkline({ stroke, path }) {
-  return (
-    <svg viewBox="0 0 64 24" className="w-16 h-6 shrink-0" fill="none">
-      <path
-        d={path}
-        stroke={stroke}
-        strokeWidth="2.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
 function AvatarBadge({ name }) {
   const initial = (name || 'S').trim().charAt(0).toUpperCase();
   return (
@@ -54,8 +40,6 @@ export default function DashboardPage({ onNavigate }) {
       icon: Users,
       cardClass: 'bg-gradient-to-br from-blue-50/90 to-indigo-50/50 border-blue-200/70',
       iconBg: 'bg-blue-500 shadow-blue-500/25',
-      sparkColor: '#3b82f6',
-      sparkPath: 'M2 18 L14 14 L26 16 L38 9 L50 11 L62 4',
       subColor: 'text-blue-600',
     },
     {
@@ -65,8 +49,6 @@ export default function DashboardPage({ onNavigate }) {
       icon: BookOpen,
       cardClass: 'bg-gradient-to-br from-violet-50/90 to-purple-50/50 border-violet-200/70',
       iconBg: 'bg-violet-500 shadow-violet-500/25',
-      sparkColor: '#8b5cf6',
-      sparkPath: 'M2 16 L16 17 L28 12 L42 13 L52 7 L62 5',
       subColor: 'text-violet-600',
     },
     {
@@ -76,8 +58,6 @@ export default function DashboardPage({ onNavigate }) {
       icon: FileCheck2,
       cardClass: 'bg-gradient-to-br from-emerald-50/90 to-teal-50/50 border-emerald-200/70',
       iconBg: 'bg-emerald-500 shadow-emerald-500/25',
-      sparkColor: '#10b981',
-      sparkPath: 'M2 19 L15 13 L28 15 L40 8 L51 10 L62 3',
       subColor: 'text-emerald-600',
     },
     {
@@ -87,8 +67,6 @@ export default function DashboardPage({ onNavigate }) {
       icon: ShoppingBag,
       cardClass: 'bg-gradient-to-br from-amber-50/90 to-orange-50/50 border-amber-200/70',
       iconBg: 'bg-amber-500 shadow-amber-500/25',
-      sparkColor: '#f59e0b',
-      sparkPath: 'M2 17 L16 15 L28 10 L40 12 L52 6 L62 4',
       subColor: 'text-amber-700',
     },
   ];
@@ -153,7 +131,6 @@ export default function DashboardPage({ onNavigate }) {
               </div>
               <div className="flex items-end justify-between gap-2">
                 <span className={`text-xs font-medium ${c.subColor}`}>{c.sub}</span>
-                <Sparkline stroke={c.sparkColor} path={c.sparkPath} />
               </div>
             </div>
           );

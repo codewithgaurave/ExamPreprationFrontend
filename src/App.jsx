@@ -10,6 +10,8 @@ import StudentsPage from './pages/StudentsPage';
 import MaterialsPage from './pages/MaterialsPage';
 import OrdersTicketsPage from './pages/OrdersTicketsPage';
 import AppSettingsPage from './pages/AppSettingsPage';
+import DropdownOptionsPage from './pages/DropdownOptionsPage';
+import CategoriesPage from './pages/CategoriesPage';
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -54,6 +56,7 @@ export default function App() {
   return (
     <Layout user={user} activeTab={activeTab} setActiveTab={setActiveTab} onLogout={handleLogout}>
       {activeTab === 'dashboard' && <DashboardPage onNavigate={setActiveTab} />}
+      {activeTab === 'categories' && <CategoriesPage />}
       {activeTab === 'courses' && <CoursesPage />}
       {activeTab === 'books' && <MaterialsPage key="book" initialType="book" />}
       {activeTab === 'notes' && <MaterialsPage key="class_notes" initialType="class_notes" />}
@@ -66,6 +69,7 @@ export default function App() {
       {activeTab === 'notifications' && <OrdersTicketsPage key="notifications" initialTab="notifications" />}
       {activeTab === 'tutorials' && <AppSettingsPage />}
       {activeTab === 'settings' && <AppSettingsPage />}
+      {activeTab === 'dropdowns' && <DropdownOptionsPage />}
     </Layout>
   );
 }

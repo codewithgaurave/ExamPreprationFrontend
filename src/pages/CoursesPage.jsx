@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, Trash2, Video, FileText, FolderPlus, Edit2, X, Radio } from 'lucide-react';
 import { apiFetch } from '../api';
+import Modal from '../components/Modal';
 
 export default function CoursesPage() {
   const [subTab, setSubTab] = useState('courses'); // 'courses' | 'materials' | 'categories'
   const [courses, setCourses] = useState([]);
   const [categories, setCategories] = useState([]);
   const [materials, setMaterials] = useState([]);
+  const [dropdownOptions, setDropdownOptions] = useState({});
   const [loading, setLoading] = useState(true);
 
   // Modals
@@ -38,14 +40,16 @@ export default function CoursesPage() {
   const loadAll = async () => {
     setLoading(true);
     try {
-      const [cRes, catRes, mRes] = await Promise.all([
+      const [cRes, catRes, mRes, optionsRes] = await Promise.all([
         apiFetch('/courses?include_unpublished=1'),
         apiFetch('/categories'),
-        apiFetch('/materials')
+        apiFetch('/materials'),
+        apiFetch('/admin/dropdown-options')
       ]);
       setCourses(cRes.courses || []);
       setCategories(catRes.categories || []);
       setMaterials(mRes.materials || []);
+      setDropdownOptions(optionsRes.options || {});
     } finally {
       setLoading(false);
     }
@@ -256,12 +260,12 @@ export default function CoursesPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {materials.filter((m) => m.type === 'class_notes' || m.type === 'book').map((m) => (
+                {materials.map((m) => (
                   <tr key={m.id} className="hover:bg-slate-50/70 transition">
                     <td className="px-5 py-3.5 font-medium text-slate-800">{m.title}</td>
                     <td className="px-5 py-3.5">
                       <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 capitalize">
-                        {m.type.replace('_', ' ')}
+                        {dropdownOptions.material_type?.find((option) => option.value === m.type)?.label || m.type.replace(/_/g, ' ')}
                       </span>
                     </td>
                     <td className="px-5 py-3.5 text-xs text-slate-500">{m.subject} • {m.category_name || 'All'}</td>
@@ -328,7 +332,7 @@ export default function CoursesPage() {
 
       {/* Course Create/Edit Modal */}
       {showCourseModal && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <Modal onClose={() => setShowCourseModal(false)}>
           <form onSubmit={saveCourse} className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center">
               <h3 className="font-bold text-lg text-slate-900">{editingCourse ? 'Edit Course' : 'Create New Course'}</h3>
@@ -388,12 +392,12 @@ export default function CoursesPage() {
               Save Course
             </button>
           </form>
-        </div>
+        </Modal>
       )}
 
       {/* Lectures & Live Classes Modal */}
       {selectedCourse && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <Modal onClose={() => setSelectedCourse(null)}>
           <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full p-6 space-y-5 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center">
               <div>
@@ -451,12 +455,12 @@ export default function CoursesPage() {
               ))}
             </div>
           </div>
-        </div>
+        </Modal>
       )}
 
       {/* Upload Material Modal */}
       {showMaterialModal && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <Modal onClose={() => setShowMaterialModal(false)}>
           <form onSubmit={saveMaterial} className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-4">
             <div className="flex justify-between items-center">
               <h3 className="font-bold text-lg text-slate-900">Upload Study Material</h3>
@@ -465,8 +469,9 @@ export default function CoursesPage() {
             <input type="text" required placeholder="Title (e.g. Polity Notes Ch-1)" value={materialForm.title} onChange={(e) => setMaterialForm({ ...materialForm, title: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition" />
             <div className="grid grid-cols-2 gap-3">
               <select value={materialForm.type} onChange={(e) => setMaterialForm({ ...materialForm, type: e.target.value })} className="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition">
-                <option value="class_notes">Class Notes (PDF)</option>
-                <option value="book">Book / E-Book</option>
+                {(dropdownOptions.material_type || []).map((option) => (
+                  <option key={option.id} value={option.value}>{option.label}</option>
+                ))}
               </select>
               <select value={materialForm.category_id} onChange={(e) => setMaterialForm({ ...materialForm, category_id: e.target.value })} className="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition">
                 <option value="">All Categories</option>
@@ -483,7 +488,7 @@ export default function CoursesPage() {
               Save Material
             </button>
           </form>
-        </div>
+        </Modal>
       )}
     </div>
   );

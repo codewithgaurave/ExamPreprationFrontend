@@ -2,16 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { apiFetch } from '../api';
 import { BookOpen, FileText, Plus, Trash2, ExternalLink } from 'lucide-react';
 
-const TYPES = [
-  { id: 'book', label: 'Books' },
-  { id: 'class_notes', label: 'PDF Class Notes' },
-  { id: 'syllabus', label: 'Syllabus' },
-  { id: 'pyq', label: 'Previous Year (PYQ)' },
-];
-
 export default function MaterialsPage({ initialType = '' }) {
   const [materials, setMaterials] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [types, setTypes] = useState([]);
   const [filterType, setFilterType] = useState(initialType);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -29,12 +23,14 @@ export default function MaterialsPage({ initialType = '' }) {
   const load = async () => {
     setLoading(true);
     try {
-      const [mData, cData] = await Promise.all([
+      const [mData, cData, optionData] = await Promise.all([
         apiFetch(`/materials${filterType ? `?type=${filterType}` : ''}`),
         apiFetch('/categories'),
+        apiFetch('/admin/dropdown-options'),
       ]);
       setMaterials(mData.materials || []);
       setCategories(cData.categories || []);
+      setTypes(optionData.options?.material_type || []);
     } finally {
       setLoading(false);
     }
@@ -50,7 +46,7 @@ export default function MaterialsPage({ initialType = '' }) {
       method: 'POST',
       body: JSON.stringify(form),
     });
-    setForm({ title: '', type: 'book', subject: 'General', category_id: '', file_url: '', description: '', is_free: true, price: 0 });
+    setForm({ title: '', type: types[0]?.value || '', subject: 'General', category_id: '', file_url: '', description: '', is_free: true, price: 0 });
     setShowForm(false);
     load();
   };
@@ -75,12 +71,12 @@ export default function MaterialsPage({ initialType = '' }) {
           >
             All
           </button>
-          {TYPES.map((t) => (
+          {types.map((t) => (
             <button
               key={t.id}
-              onClick={() => setFilterType(t.id)}
+              onClick={() => setFilterType(t.value)}
               className={`px-3.5 py-2 rounded-lg text-sm font-medium transition cursor-pointer ${
-                filterType === t.id
+                filterType === t.value
                   ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm shadow-indigo-500/20'
                   : 'text-slate-600 hover:bg-slate-50'
               }`}
@@ -114,8 +110,8 @@ export default function MaterialsPage({ initialType = '' }) {
               onChange={(e) => setForm({ ...form, type: e.target.value })}
               className="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition"
             >
-              {TYPES.map((t) => (
-                <option key={t.id} value={t.id}>{t.label}</option>
+              {types.map((t) => (
+                <option key={t.id} value={t.value}>{t.label}</option>
               ))}
             </select>
             <input
@@ -182,7 +178,7 @@ export default function MaterialsPage({ initialType = '' }) {
                 <div className="flex items-start justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-medium">
                     {m.type === 'book' ? <BookOpen className="w-3.5 h-3.5" /> : <FileText className="w-3.5 h-3.5" />}
-                    {TYPES.find((t) => t.id === m.type)?.label || m.type}
+                    {types.find((t) => t.value === m.type)?.label || m.type}
                   </span>
                   <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${m.is_free ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
                     {m.is_free ? 'Free' : `₹${m.price}`}

@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, Trash2, HelpCircle, X, CheckCircle2 } from 'lucide-react';
 import { apiFetch } from '../api';
+import Modal from '../components/Modal';
 
 export default function TestsPage() {
   const [tests, setTests] = useState([]);
   const [categories, setCategories] = useState([]);
   const [courses, setCourses] = useState([]);
+  const [testTypes, setTestTypes] = useState([]);
   const [filterType, setFilterType] = useState('');
   const [showTestModal, setShowTestModal] = useState(false);
   const [testForm, setTestForm] = useState({
@@ -21,14 +23,16 @@ export default function TestsPage() {
   });
 
   const loadData = async () => {
-    const [tRes, cRes, crRes] = await Promise.all([
+    const [tRes, cRes, crRes, optionRes] = await Promise.all([
       apiFetch(`/tests?include_unpublished=1${filterType ? `&test_type=${filterType}` : ''}`),
       apiFetch('/categories'),
-      apiFetch('/courses?include_unpublished=1')
+      apiFetch('/courses?include_unpublished=1'),
+      apiFetch('/admin/dropdown-options')
     ]);
     setTests(tRes.tests || []);
     setCategories(cRes.categories || []);
     setCourses(crRes.courses || []);
+    setTestTypes(optionRes.options?.test_type || []);
   };
 
   useEffect(() => { loadData(); }, [filterType]);
@@ -73,11 +77,7 @@ export default function TestsPage() {
     loadData();
   };
 
-  const typeLabel = (t) => ({
-    mock_paid: 'Paid Mock Test',
-    weekly_free: 'Free Weekly Test',
-    daily_quiz: 'Daily Quiz'
-  }[t] || t);
+  const typeLabel = (value) => testTypes.find((type) => type.value === value)?.label || value;
 
   return (
     <div className="space-y-6">
@@ -85,9 +85,7 @@ export default function TestsPage() {
         <div className="flex flex-wrap bg-white p-1 rounded-xl border border-slate-200 shadow-xs">
           {[
             { id: '', label: 'All Tests' },
-            { id: 'mock_paid', label: 'Paid Mock Tests' },
-            { id: 'weekly_free', label: 'Weekly Tests' },
-            { id: 'daily_quiz', label: 'Daily Quizzes' }
+            ...testTypes.map((type) => ({ id: type.value, label: type.label }))
           ].map((t) => (
             <button
               key={t.id}
@@ -163,7 +161,7 @@ export default function TestsPage() {
 
       {/* Create Test Modal */}
       {showTestModal && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <Modal onClose={() => setShowTestModal(false)}>
           <form onSubmit={createTest} className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-4">
             <div className="flex justify-between items-center">
               <h3 className="font-bold text-lg text-slate-900">Create Test / Quiz</h3>
@@ -172,9 +170,9 @@ export default function TestsPage() {
             <input type="text" required placeholder="Test Title" value={testForm.title} onChange={(e) => setTestForm({ ...testForm, title: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition" />
             <div className="grid grid-cols-2 gap-3">
               <select value={testForm.test_type} onChange={(e) => setTestForm({ ...testForm, test_type: e.target.value })} className="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition">
-                <option value="mock_paid">Paid Mock Test</option>
-                <option value="weekly_free">Free Weekly Test</option>
-                <option value="daily_quiz">Daily Quiz</option>
+                {testTypes.map((type) => (
+                  <option key={type.id} value={type.value}>{type.label}</option>
+                ))}
               </select>
               <select value={testForm.category_id} onChange={(e) => setTestForm({ ...testForm, category_id: e.target.value })} className="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition">
                 <option value="">All Categories</option>
@@ -204,12 +202,12 @@ export default function TestsPage() {
               Create Test
             </button>
           </form>
-        </div>
+        </Modal>
       )}
 
       {/* Manage Questions Modal */}
       {activeTest && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <Modal onClose={() => setActiveTest(null)}>
           <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-3xl w-full p-6 space-y-5 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center">
               <div>
@@ -268,7 +266,7 @@ export default function TestsPage() {
               ))}
             </div>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

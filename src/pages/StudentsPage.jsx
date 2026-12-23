@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Search, ShieldCheck, ShieldOff, Bell, Send, X, CheckCircle } from 'lucide-react';
 import { apiFetch } from '../api';
+import Modal from '../components/Modal';
 
 export default function StudentsPage() {
   const [subTab, setSubTab] = useState('students'); // 'students' | 'orders' | 'notifications' | 'tickets'
@@ -280,7 +281,10 @@ export default function StudentsPage() {
 
       {/* Manage Student Course Access Modal */}
       {selectedStudent && studentDetail && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <Modal onClose={() => {
+          setSelectedStudent(null);
+          setStudentDetail(null);
+        }}>
           <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full p-6 space-y-5 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center">
               <div>
@@ -324,7 +328,7 @@ export default function StudentsPage() {
               </div>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

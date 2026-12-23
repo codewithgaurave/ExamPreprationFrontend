@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, Trash2, ExternalLink, FileText, X } from 'lucide-react';
 import { apiFetch } from '../api';
+import Modal from '../components/Modal';
 
 export default function VacanciesPage() {
-  const [subTab, setSubTab] = useState('vacancies'); // 'vacancies' | 'syllabus' | 'pyq'
+  const [subTab, setSubTab] = useState('vacancies');
   const [vacancies, setVacancies] = useState([]);
   const [materials, setMaterials] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [materialTypes, setMaterialTypes] = useState([]);
   const [showModal, setShowModal] = useState(false);
 
   const [vForm, setVForm] = useState({
@@ -20,17 +22,22 @@ export default function VacanciesPage() {
   const [mFile, setMFile] = useState(null);
 
   const loadData = async () => {
-    const [vRes, mRes, cRes] = await Promise.all([
+    const [vRes, mRes, cRes, optionsRes] = await Promise.all([
       apiFetch('/vacancies?include_inactive=1'),
       apiFetch('/materials'),
-      apiFetch('/categories')
+      apiFetch('/categories'),
+      apiFetch('/admin/dropdown-options')
     ]);
     setVacancies(vRes.vacancies || []);
     setMaterials(mRes.materials || []);
     setCategories(cRes.categories || []);
+    setMaterialTypes(optionsRes.options?.material_type || []);
   };
 
   useEffect(() => { loadData(); }, []);
+
+  const documentTypes = materialTypes.filter((type) => !['book', 'class_notes'].includes(type.value));
+  const activeDocumentType = documentTypes.find((type) => type.value === subTab);
 
   const saveVacancy = async (e) => {
     e.preventDefault();
@@ -47,7 +54,7 @@ export default function VacanciesPage() {
   const saveMaterial = async (e) => {
     e.preventDefault();
     const fd = new FormData();
-    fd.append('type', subTab); // 'syllabus' or 'pyq'
+    fd.append('type', subTab);
     Object.entries(mForm).forEach(([k, v]) => { if (v) fd.append(k, v); });
     if (mFile) fd.append('file', mFile);
     await apiFetch('/materials', { method: 'POST', body: fd });
@@ -73,8 +80,7 @@ export default function VacanciesPage() {
         <div className="flex flex-wrap bg-white p-1 rounded-xl border border-slate-200 shadow-xs">
           {[
             { id: 'vacancies', label: 'New Vacancies & Job Alerts' },
-            { id: 'syllabus', label: 'Exam Syllabus' },
-            { id: 'pyq', label: 'Previous Year Papers (PYQ)' }
+            ...documentTypes.map((type) => ({ id: type.value, label: type.label }))
           ].map((t) => (
             <button
               key={t.id}
@@ -95,7 +101,7 @@ export default function VacanciesPage() {
           className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:opacity-95 text-white text-sm font-semibold shadow-md shadow-indigo-500/20 transition cursor-pointer"
         >
           <Plus className="w-4 h-4" />
-          {subTab === 'vacancies' ? 'Publish Vacancy' : subTab === 'syllabus' ? 'Upload Syllabus' : 'Upload PYQ Paper'}
+          {subTab === 'vacancies' ? 'Publish Vacancy' : `Upload ${activeDocumentType?.label || subTab}`}
         </button>
       </div>
 
@@ -165,7 +171,7 @@ export default function VacanciesPage() {
       )}
 
       {showModal && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <Modal onClose={() => setShowModal(false)}>
           {subTab === 'vacancies' ? (
             <form onSubmit={saveVacancy} className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full p-6 space-y-3">
               <div className="flex justify-between items-center mb-2">
@@ -193,7 +199,7 @@ export default function VacanciesPage() {
           ) : (
             <form onSubmit={saveMaterial} className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-4">
               <div className="flex justify-between items-center">
-                <h3 className="font-bold text-lg text-slate-900">{subTab === 'syllabus' ? 'Upload Syllabus' : 'Upload Previous Year Paper'}</h3>
+                <h3 className="font-bold text-lg text-slate-900">Upload {activeDocumentType?.label || subTab}</h3>
                 <button type="button" onClick={() => setShowModal(false)} className="p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 cursor-pointer"><X className="w-5 h-5" /></button>
               </div>
               <input type="text" required placeholder="Document Title" value={mForm.title} onChange={(e) => setMForm({ ...mForm, title: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition" />
@@ -211,7 +217,7 @@ export default function VacanciesPage() {
               </button>
             </form>
           )}
-        </div>
+        </Modal>
       )}
     </div>
   );
