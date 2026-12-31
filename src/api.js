@@ -1,4 +1,4 @@
-const API_BASE = import.meta.env.VITE_API_BASE || 'https://exampreprationbackend-qbis.onrender.com/api';
+const API_BASE = import.meta.env.VITE_API_BASE || 'http://189.72.159.80:5005/api';
 
 export function getToken() {
   return localStorage.getItem('admin_token');
